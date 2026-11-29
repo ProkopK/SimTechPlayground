@@ -1,5 +1,7 @@
 Wärme fließt immer von warm nach kalt. Wähle ein **Werkzeug** und male mit Maus oder Finger heiße oder kalte Stellen oder eine **Wand** aus Dämmstoff. Die rechte Maustaste macht jeweils das Gegenteil (kalt statt heiß, Wand löschen statt zeichnen).
 
+Zieh das **Thermometer** an eine beliebige Stelle: Es zeigt dir, wie warm es genau dort ist (0 = kalt, 1 = heiß).
+
 Im Szenario **Haus im Winter** steht eine Heizung in einem gedämmten Haus, draußen ist es kalt. Schieb die Wärmeleitfähigkeit der Wand hoch und runter: Wie warm wird es drinnen, und wie viel muss die Heizung leisten?
 
 ## Die Physik dahinter
