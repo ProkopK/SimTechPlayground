@@ -45,7 +45,7 @@ Open the URL that `npm run dev` prints (http://localhost:5173/SimTechPlayground/
 5. **Write `info.de.md`**: the German explanation text (see section 8). `info.en.md` is optional.
 6. **Create a thumbnail**: open your simulation in `npm run dev`, wait for a nice moment, and press **T**. Your browser downloads `thumbnail.webp`; move it into your folder.
 7. **Run the checks**: `npm run check` (see section 10).
-8. **Commit and open a pull request.** GitHub runs the same checks and a build. After the merge, the site is deployed automatically.
+8. **Commit and open a pull request.** GitHub runs the same checks and a build, and posts a link to a preview of the site on the pull request. After the merge, the site is deployed automatically.
 
 A simulation folder contains:
 

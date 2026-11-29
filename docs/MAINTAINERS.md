@@ -15,7 +15,7 @@ Each year one person is responsible for SimTech Playground. This page is the han
 
 - The site is fully static: no server, no database, no accounts, no tracking.
 - **Every push to `main`** runs [.github/workflows/deploy.yml](../.github/workflows/deploy.yml): `npm ci` → `npm run check` → `npm run build` → upload `dist/` → deploy to GitHub Pages.
-- **Pull requests** run [.github/workflows/ci.yml](../.github/workflows/ci.yml): the same checks and build, without deploying.
+- **Pull requests** run [.github/workflows/ci.yml](../.github/workflows/ci.yml): the same checks and build, without deploying. They also build the whole site into a single HTML file (`npm run build:preview`), and [preview-comment.yml](../.github/workflows/preview-comment.yml) posts the link to it as a comment. The comment workflow has write access and always runs in its version on `main`; it must never check out or run code from the pull request.
 - Live URL: https://prokopk.github.io/SimTechPlayground/
 - One-time repository setting (already done): **Settings → Pages → Source: GitHub Actions**. If deployments fail with "Ensure GitHub Pages has been enabled", check this first.
 
@@ -38,7 +38,7 @@ The output in `dist/` is a plain static folder that works on any web server.
 
 CI already checks types, required files, metadata, the parameter definitions, and runs the simulation headless (no exceptions, finite metrics). What a human still needs to check:
 
-1. **Open the PR locally** (`gh pr checkout <number>` or fetch the branch), `npm run dev`, open the simulation.
+1. **Open the preview** linked in the PR comment (GitHub login required, also works for forks). For a contributor's first PR, you may have to approve the CI run on the PR page first; look at the changes before you do. To try it locally instead: `git fetch origin pull/<number>/head && git switch --detach FETCH_HEAD`, then `npm ci && npm run dev`. That runs the contributor's code on your computer, so read it first.
 2. **First impression**: does it start by itself and look interesting within a few seconds? Would a high school student understand what to do?
 3. **Interaction**: all controls have a visible effect; try mouse and touch (devtools device mode), fullscreen, phone width.
 4. **Performance**: `npm run check` prints the CPU time per second at speed ×1. Well above ~300 ms on a fast laptop is a warning sign for phones. Ask for a `mobileValue` with a smaller grid or fewer particles.

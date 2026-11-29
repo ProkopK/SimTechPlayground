@@ -1,21 +1,43 @@
 name: CI
 
 # Pull requests: typecheck, validate and smoke-test simulations, build. No deployment.
+# Also uploads the site as a single HTML file; preview-comment.yml links it on the pull request.
 on:
   pull_request:
 
 permissions:
   contents: read
 
+# A new push to the same pull request replaces the run in progress.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Before the checks, so that there is a preview even if they fail.
+      - run: npm run build:preview
+      - uses: actions/upload-artifact@v7
+        id: preview
+        with:
+          path: dist-preview/preview.html
+          archive: false # not zipped, so it opens directly in the browser
+          overwrite: true
+          retention-days: 30
+          if-no-files-found: error
+      - run: echo "[Open the preview]($URL) (GitHub login required)" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          URL: ${{ steps.preview.outputs.artifact-url }}
       - run: npm run check
       - run: npm run build
