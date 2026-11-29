@@ -3,9 +3,10 @@
  * Heat conduction: the heat equation ∂T/∂t = ∇·(α ∇T) on a grid, explicit finite differences.
  * Paint hot or cold spots, or walls of an insulating material (right mouse button: the opposite
  * tool). Each cell has its own conductivity α, so a wall slows down the heat flowing through it.
+ * Drag the thermometer to read the temperature at one spot.
  * In "house in winter" a heater is held hot and the border cold, like a house in the cold.
  */
-import { drawGrid, viridis } from "../../src/lib";
+import { drawGrid, viridis, clamp } from "../../src/lib";
 
 const WORLD = 256;
 
@@ -15,6 +16,9 @@ WALL_OVERLAY[0] = 0;
 
 /** What the right mouse button does for each tool: the opposite. @type {Record<string, string>} */
 const OPPOSITE = { heat: "cold", cold: "heat", wall: "erase", erase: "wall" };
+
+/** Thermometer: height of the stem above the measuring point (the bulb), in world units. */
+const STEM = 30;
 
 /**
  * @typedef {object} State
@@ -28,6 +32,8 @@ const OPPOSITE = { heat: "cold", cold: "heat", wall: "erase", erase: "wall" };
  * @property {number} lastX       previous pointer position in cells (NaN = no stroke)
  * @property {number} lastY
  * @property {string} heldTool    tool of the current stroke ("" = none)
+ * @property {{ x: number, y: number }} thermo measuring point of the thermometer (world units)
+ * @property {{ x: number, y: number } | null} grab   pointer offset while dragging the thermometer
  */
 
 /** @type {import("../../src/types").Simulation2D<State>} */
@@ -65,9 +71,14 @@ export default {
   },
 
   metrics: {
-    mean: {
-      label: { de: "Mittlere Temperatur", en: "Mean temperature" },
-      value: (s) => s.T.reduce((a, b) => a + b, 0) / (s.n * s.n),
+    temp: {
+      type: "lines",
+      label: { de: "Temperatur", en: "Temperature" },
+      lines: {
+        mean: { label: { de: "Mittlere Temperatur", en: "Mean temperature" }, value: (s) => s.T.reduce((a, b) => a + b, 0) / (s.n * s.n) },
+        kinetic: { label: { de: "Temperatur am Thermometer", en: "Temperature at the thermometer" }, value: thermoValue },
+      },
+      digits: 3,
     },
   },
 
@@ -112,6 +123,15 @@ export default {
     if (e.type === "up" || e.buttons === 0) {
       s.lastX = s.lastY = NaN;
       s.heldTool = "";
+      s.grab = null;
+      return;
+    }
+    if (e.type === "down" && e.buttons === 1 && hitsThermometer(s, e)) {
+      s.grab = { x: s.thermo.x - e.x, y: s.thermo.y - e.y };
+    }
+    if (s.grab) {
+      s.thermo.x = clamp(e.x + s.grab.x, 0, WORLD);
+      s.thermo.y = clamp(e.y + s.grab.y, 0, WORLD);
       return;
     }
     const tool = e.buttons & 2 ? OPPOSITE[p.tool] : p.tool;
@@ -127,6 +147,7 @@ export default {
   draw(ctx, s) {
     drawGrid(ctx, s.T, s.n, s.n, viridis, { min: 0, max: 1, width: WORLD, height: WORLD });
     drawGrid(ctx, s.wall, s.n, s.n, WALL_OVERLAY, { min: 0, max: 1, width: WORLD, height: WORLD });
+    drawThermometer(ctx, s);
   },
 };
 
@@ -136,6 +157,47 @@ export default {
  */
 function conductance(/** @type {number} */ a, /** @type {number} */ b) {
   return a + b > 0 ? (2 * a * b) / (a + b) : 0;
+}
+
+/** Temperature of the cell under the thermometer's bulb. */
+function thermoValue(/** @type {State} */ s) {
+  const x = Math.min(s.n - 1, Math.floor((s.thermo.x / WORLD) * s.n));
+  const y = Math.min(s.n - 1, Math.floor((s.thermo.y / WORLD) * s.n));
+  return s.T[y * s.n + x];
+}
+
+/** Is the pointer on the thermometer (bulb or stem)? More tolerant for fingers. */
+function hitsThermometer(/** @type {State} */ s, /** @type {import("../../src/types").PointerInfo} */ e) {
+  const nearestY = clamp(e.y, s.thermo.y - STEM, s.thermo.y);
+  return Math.hypot(e.x - s.thermo.x, e.y - nearestY) < (e.pointerType === "touch" ? 14 : 8);
+}
+
+/** Bulb at the measuring point, a stem filled up to the temperature, and the value next to it. */
+function drawThermometer(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {State} */ s) {
+  const { x, y } = s.thermo;
+  const value = thermoValue(s);
+
+  ctx.lineCap = "round";
+  // Dark outline, white glass, red filling: the same line from the bulb, thinner each time.
+  stemLine(ctx, x, y, 1, 9, 6.5, "#222");
+  stemLine(ctx, x, y, 1, 7, 5.5, "#fff");
+  stemLine(ctx, x, y, value, 3, 4, "#e02020");
+}
+
+/** One layer of the thermometer: bulb plus stem, `level` = fraction of the stem height. */
+function stemLine(
+  /** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ x, /** @type {number} */ y,
+  /** @type {number} */ level, /** @type {number} */ width, /** @type {number} */ radius, /** @type {string} */ color,
+) {
+  ctx.strokeStyle = ctx.fillStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y - level * STEM);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, 2 * Math.PI);
+  ctx.fill();
 }
 
 /** Fresh state: "free" = hot square in the middle, "house" = house outline with a heater. */
@@ -153,6 +215,8 @@ function createState(/** @type {import("../../src/types").Values} */ params, /**
     lastX: NaN,
     lastY: NaN,
     heldTool: "",
+    thermo: scene === "house" ? { x: 0.6 * WORLD, y: 0.6 * WORLD } : { x: 0.7 * WORLD, y: 0.5 * WORLD },
+    grab: null,
   };
 
   if (scene === "free") {
