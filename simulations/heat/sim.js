@@ -25,9 +25,9 @@ const OPPOSITE = { heat: "cold", cold: "heat", wall: "erase", erase: "wall" };
  * @property {Uint8Array} wall    1 = wall cell (insulating material)
  * @property {Uint8Array} heater  1 = heater cell, held at T = 1
  * @property {boolean} hasHeater
- * @property {number} power       heat the heater adds per time step (= heat lost through the house)
  * @property {number} lastX       previous pointer position in cells (NaN = no stroke)
  * @property {number} lastY
+ * @property {string} heldTool    tool of the current stroke ("" = none)
  */
 
 /** @type {import("../../src/types").Simulation2D<State>} */
@@ -61,7 +61,7 @@ export default {
 
   presets: {
     free: { label: { de: "Freies Malen", en: "Free painting" }, params: { tool: "heat" }, state: (p) => createState(p, "free") },
-    house: { label: { de: "Haus im Winter", en: "House in winter" }, params: { tool: "wall" }, state: (p) => createState(p, "house") },
+    house: { label: { de: "Haus im Winter", en: "House in winter" }, params: { tool: "heat" }, state: (p) => createState(p, "house") },
   },
 
   metrics: {
@@ -69,11 +69,6 @@ export default {
       label: { de: "Mittlere Temperatur", en: "Mean temperature" },
       value: (s) => s.T.reduce((a, b) => a + b, 0) / (s.n * s.n),
     },
-    // power: {
-    //   label: { de: "Heizleistung", en: "Heating power" },
-    //   value: (s) => (s.hasHeater ? s.power : null),
-    //   digits: 2,
-    // },
   },
 
   init(params) {
@@ -84,7 +79,7 @@ export default {
     const { n, T, nextT: next, k, wall, heater } = s;
     for (let i = 0; i < n * n; i++) k[i] = wall[i] ? p.wallAlpha : p.alpha;
 
-    // Border cells are not updated: they keep their value (or are held cold in winter).
+    // Border cells are not updated: they keep their value.
     next.set(T);
     for (let y = 1; y < n - 1; y++) {
       for (let x = 1; x < n - 1; x++) {
@@ -98,24 +93,25 @@ export default {
       }
     }
 
+    s.T = next;
+    s.nextT = T;
+
+    // Heat and cold keep flowing while the button is held, even if the pointer rests.
+    if (s.heldTool === "heat" || s.heldTool === "cold") stroke(s, s.heldTool, s.lastX, s.lastY, s.lastX, s.lastY);
+
     // The heater stays at T = 1; the heat it has to add is exactly what flows away.
-    let power = 0;
     if (s.hasHeater) {
       for (let i = 0; i < n * n; i++) {
         if (!heater[i]) continue;
-        power += 1 - next[i];
         next[i] = 1;
       }
     }
-    s.power = power;
-
-    s.T = next;
-    s.nextT = T;
   },
 
   onPointer(s, p, e) {
     if (e.type === "up" || e.buttons === 0) {
       s.lastX = s.lastY = NaN;
+      s.heldTool = "";
       return;
     }
     const tool = e.buttons & 2 ? OPPOSITE[p.tool] : p.tool;
@@ -125,6 +121,7 @@ export default {
     stroke(s, tool, fromX, fromY, x, y);
     s.lastX = x;
     s.lastY = y;
+    s.heldTool = tool;
   },
 
   draw(ctx, s) {
@@ -153,9 +150,9 @@ function createState(/** @type {import("../../src/types").Values} */ params, /**
     wall: new Uint8Array(n * n),
     heater: new Uint8Array(n * n),
     hasHeater: false,
-    power: 0,
     lastX: NaN,
     lastY: NaN,
+    heldTool: "",
   };
 
   if (scene === "free") {
