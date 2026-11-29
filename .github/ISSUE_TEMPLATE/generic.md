@@ -1,8 +1,9 @@
 ---
 name: "Allgemeines / Generic"
 about: "Allgemeine Fragen, Anmerkungen oder Ideen. / General questions, comments or ideas."
-title: "_Replace With Suitable Title_"
+title: "__SHORT_TITLE__"
 labels:
+assignees: ""
 
 ---
 

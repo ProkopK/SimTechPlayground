@@ -1,8 +1,9 @@
 ---
 name: "Simulation wünschen / Request a simulation"
 about: "Eine Idee für eine neue Simulation oder eine Verbesserung einer bestehenden Simulation. / An idea for a new simulation or an improvement to an existing simulation."
-title: "[Simulation Request] _Replace With Suitable Title_"
+title: "[Simulation Request] __SHORT_TITLE__"
 labels: enhancement
+assignees: ""
 
 ---
 

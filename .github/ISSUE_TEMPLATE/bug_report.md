@@ -1,8 +1,9 @@
 ---
 name: "Fehler melden / Report a bug"
 about: "Etwas funktioniert nicht oder sieht falsch aus. / Something doesn't work or looks wrong."
-title: "[BUG] _Replace With Suitable Title_"
+title: "[BUG] __SHORT_TITLE__"
 labels: bug
+assignees: ""
 
 ---
 
