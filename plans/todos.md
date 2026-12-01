@@ -16,13 +16,15 @@ Entry format: bold title, a short description, optional `_claimed: <name>_`, opt
 
 ## Fullscreen and booth
 
-- **Booth mode**: when idle, the projector cycles through simulations automatically (attract loop) and returns on touch.
+- **Booth mode**: when idle, the projector cycles through simulations automatically (attract loop) and returns on touch. A disabled button is already in the footer (`boothButton` in [src/ui/footer.ts](../src/ui/footer.ts)).
 
 - **QR code in fullscreen**: show a QR code to the site in fullscreen mode.
 
 ## Design
 
 - **Design polish and branding**: colors, typography; a logo only after asking.
+
+- **Favicon**: there is none yet, so browsers log a 404 for `favicon.ico`.
 
 ## Existing simulations
 
