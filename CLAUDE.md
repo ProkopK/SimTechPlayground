@@ -17,7 +17,7 @@ A static website (no backend) with small interactive simulations from the Simula
 - The contract is [src/types/index.ts](src/types/index.ts). A simulation is a plain object: `init`, `step` (physics only, no DOM/canvas/WebGL), `draw` (2D) or `setup3d`/`update3d` (3D), optional `params`, `presets`, `metrics`, `onPointer`.
 - Simulations are discovered via `import.meta.glob` in [src/registry.ts](src/registry.ts); metadata is eager, simulation code is lazy. The landing page must not load simulation code, KaTeX or Three.js.
 - Time: fixed `dt`, `stepsPerSecond × speed` steps per real second, independent of the frame rate ([src/runner/loop.ts](src/runner/loop.ts)).
-- Dependencies: vite, typescript, lil-gui, marked, katex, three. Add others only with a good reason.
+- Dependencies: vite, typescript, lil-gui, marked, katex, three, uqr (QR codes in booth mode). Add others only with a good reason.
 - Hash routing (`#/sim/<id>`), GitHub Pages via GitHub Actions.
 
 ## Writing a simulation

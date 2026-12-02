@@ -629,9 +629,9 @@ button {
   left: var(--space-3);
   z-index: 101; /* above .sim-top.is-fullscreen */
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  max-width: min(50vw, 600px);
+  align-items: center;
+  gap: var(--space-3);
+  max-width: min(60vw, 720px);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--color-surface) 88%, transparent);
@@ -641,6 +641,29 @@ button {
 
 .booth-overlay[hidden] {
   display: none;
+}
+
+.booth-overlay__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.booth-overlay figure {
+  flex: none;
+  margin: 0;
+  text-align: center;
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+/* Always dark on white, also in the dark theme, so phone cameras read it reliably. */
+.booth-overlay__qr svg {
+  display: block;
+  width: clamp(96px, 12vw, 160px);
+  height: auto;
+  background: white;
+  border-radius: 4px;
 }
 
 .booth-overlay strong {
