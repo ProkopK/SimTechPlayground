@@ -224,4 +224,6 @@ export interface SimMeta {
   tags?: TagKey[];
   /** Sort key on the landing page (lower first, default 100). */
   order?: number;
+  /** Shown in booth mode (fair/projector loop). Pick simulations that look good without interaction. */
+  booth?: boolean;
 }

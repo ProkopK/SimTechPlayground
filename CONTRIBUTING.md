@@ -68,7 +68,7 @@ A simulation folder contains:
 }
 ```
 
-<a id="tags"></a>Known tags are the `tag.*` keys in [src/i18n/de.json](src/i18n/de.json): `statphys`, `fluids`, `mechanics`, `chaos`, `demo`. To add a tag, add `tag.<key>` to `de.json` and `en.json` and the key to `TagKey` in [src/types/index.ts](src/types/index.ts). `order` sorts the tiles (lower first, default 100).
+<a id="tags"></a>Known tags are the `tag.*` keys in [src/i18n/de.json](src/i18n/de.json): `statphys`, `fluids`, `mechanics`, `chaos`, `demo`. To add a tag, add `tag.<key>` to `de.json` and `en.json` and the key to `TagKey` in [src/types/index.ts](src/types/index.ts). `order` sorts the tiles (lower first, default 100). Optional `"booth": true` adds the simulation to booth mode, which cycles through these simulations in fullscreen at fairs; pick ones that look good without anyone touching them.
 
 ## 3. The simulation object
 
