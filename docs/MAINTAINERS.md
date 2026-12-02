@@ -29,9 +29,16 @@ The output in `dist/` is a plain static folder that works on any web server.
 - If the repository is renamed, update the default in `vite.config.ts`, the live URL in this file and in `README.md`.
 - Routing uses the URL hash (`#/sim/ising`), so no server configuration (rewrites) is needed.
 
+### Footer and legal pages
+
+- All external links (program, student group, Impressum, repository) are in [src/config.ts](../src/config.ts). Check once a year that they still work. If the repository moves, update `REPO_URL`.
+- The privacy notice is in [src/content/](../src/content/). Update it when the hosting changes, or when the site starts storing or loading anything new (e.g. another `localStorage` key, external fonts).
+- The footer links to the issue templates by file name; if one is renamed, update [src/ui/footer.ts](../src/ui/footer.ts).
+
 ### Placeholders still to fill in
 
-- Program website link: `PROGRAM_URL` in [src/config.ts](../src/config.ts).
+- Program, student group and Impressum links: the `example.org` URLs in [src/config.ts](../src/config.ts).
+- Privacy notice: [src/content/](../src/content/) only contains sample text.
 - Branding (colors, logo): colors are CSS variables at the top of [src/styles/main.css](../src/styles/main.css). Ask before using a university logo.
 
 ## Reviewing a new simulation

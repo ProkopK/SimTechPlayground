@@ -43,7 +43,7 @@ export function mountLanding(root: HTMLElement): () => void {
           el("h1", {}, t("site.title")),
           el("p", { class: "hero__lead" }, t("site.intro")),
           el("p", {}, t("site.whatIsSimtech")),
-          el("a", { class: "btn btn--primary", href: PROGRAM_URL, target: "_blank", rel: "noopener" }, t("site.programLink")),
+          el("a", { class: "btn btn--primary", href: text(PROGRAM_URL), target: "_blank", rel: "noopener" }, t("site.programLink")),
         ),
         el("section", { class: "tiles" }, ...simulations.map(tile)),
       ),

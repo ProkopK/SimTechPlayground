@@ -20,6 +20,16 @@ function navigate() {
     import("./ui/simPage").then(({ mountSimPage }) => {
       if (!cancelled) unmount = mountSimPage(app, route.id);
     });
+  } else if (route.page === "privacy") {
+    let cancelled = false;
+    let unmount: (() => void) | undefined;
+    cleanup = () => {
+      cancelled = true;
+      unmount?.();
+    };
+    import("./ui/privacyPage").then(({ mountPrivacyPage }) => {
+      if (!cancelled) unmount = mountPrivacyPage(app);
+    });
   } else {
     cleanup = mountLanding(app);
   }
