@@ -41,7 +41,7 @@ export function startBooth() {
       })
       .catch(console.error); // the overlay still works without the QR code
   }
-  showNext();
+  show();
 }
 
 export function stopBooth() {
@@ -53,11 +53,14 @@ export function stopBooth() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
-/** Navigates to the booth simulation after the current one and schedules the next change. */
-function showNext() {
+/** Navigates `step` booth simulations forward (or back, if negative) and schedules the next change. */
+function show(step = 1) {
   const route = parseRoute(location.hash);
   const current = route.page === "sim" ? boothSims.findIndex((s) => s.id === route.id) : -1;
-  shown = boothSims[(current + 1) % boothSims.length];
+  const n = boothSims.length;
+  // From a page outside the cycle (current = -1), both directions start at an end of the list.
+  const index = current === -1 ? (step > 0 ? 0 : n - 1) : (((current + step) % n) + n) % n;
+  shown = boothSims[index];
   const href = simHref(shown.id);
   // With a single booth simulation the hash doesn't change; remount anyway to restart it.
   if (location.hash === href) window.dispatchEvent(new HashChangeEvent("hashchange"));
@@ -66,7 +69,7 @@ function showNext() {
   renderOverlay();
   overlay.hidden = false;
   clearTimeout(timer);
-  timer = window.setTimeout(showNext, BOOTH_DWELL_MS);
+  timer = window.setTimeout(show, BOOTH_DWELL_MS);
 }
 
 function renderOverlay() {
@@ -79,9 +82,17 @@ function renderOverlay() {
   overlay.replaceChildren(info, el("figure", {}, code, el("figcaption", {}, t("booth.qr"))));
 }
 
-/** A visitor took over: pause cycling until nobody has touched anything for a while. */
-function onInteraction() {
+/**
+ * ←/→ act as a remote control for booth staff: switch simulation and keep cycling.
+ * Anything else means a visitor took over: pause cycling until nobody has touched anything for a while.
+ */
+function onInteraction(e: Event) {
+  const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
+  if (e instanceof KeyboardEvent && !typing && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+    show(e.key === "ArrowRight" ? 1 : -1);
+    return;
+  }
   overlay.hidden = true;
   clearTimeout(timer);
-  timer = window.setTimeout(showNext, BOOTH_IDLE_MS);
+  timer = window.setTimeout(show, BOOTH_IDLE_MS);
 }
