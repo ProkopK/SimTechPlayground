@@ -622,6 +622,35 @@ button {
   display: none;
 }
 
+/* Booth mode: title of the current simulation over the fullscreen view; touches pass through. */
+.booth-overlay {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 101; /* above .sim-top.is-fullscreen */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: min(50vw, 600px);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.booth-overlay[hidden] {
+  display: none;
+}
+
+.booth-overlay strong {
+  font-size: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.booth-overlay span {
+  color: var(--color-text-muted);
+}
+
 /* Phones in fullscreen: controls at the bottom, simulation stays visible above. */
 @media (max-width: 600px) {
   .is-fullscreen .sim-side {

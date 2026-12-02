@@ -4,6 +4,7 @@ import { createCanvas2D, downloadThumbnail } from "../runner/canvas2d";
 import { attachPointer } from "../runner/pointer";
 import { createRunner, type Runner, type SimView } from "../runner/runner";
 import type { Simulation } from "../types";
+import { isBoothActive, stopBooth } from "./booth";
 import { createControls } from "./controls";
 import { el } from "./dom";
 import { createFooter } from "./footer";
@@ -42,7 +43,7 @@ export function mountSimPage(root: HTMLElement, id: string): () => void {
   const footerSlot = el("div");
   const page = el("main", { class: "sim-page" }, top, below);
   root.replaceChildren(topbarSlot, page, footerSlot);
-  const fullscreen = createFullscreen(top);
+  const fullscreen = createFullscreen(top, { on: isBoothActive(), onExit: stopBooth });
 
   let runner: Runner | undefined;
   let controls: { dispose(): void } | undefined;
