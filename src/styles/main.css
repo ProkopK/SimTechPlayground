@@ -629,7 +629,8 @@ button {
   left: var(--space-3);
   z-index: 101; /* above .sim-top.is-fullscreen */
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-3);
   max-width: min(60vw, 720px);
   padding: var(--space-2) var(--space-3);
@@ -653,14 +654,14 @@ button {
   flex: none;
   margin: 0;
   text-align: center;
-  font-size: var(--font-size-small);
+  font-size: clamp(1rem, 1.5vw, 1.375rem);
   color: var(--color-text-muted);
 }
 
 /* Always dark on white, also in the dark theme, so phone cameras read it reliably. */
 .booth-overlay__qr svg {
   display: block;
-  width: clamp(96px, 12vw, 160px);
+  width: clamp(160px, 20vw, 280px);
   height: auto;
   background: white;
   border-radius: 4px;
@@ -671,6 +672,7 @@ button {
 }
 
 .booth-overlay span {
+  font-size: clamp(1rem, 1.5vw, 1.375rem);
   color: var(--color-text-muted);
 }
 
