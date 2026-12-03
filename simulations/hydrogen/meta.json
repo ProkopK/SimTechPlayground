@@ -5,5 +5,6 @@
     "en": "Orbitals in 3D to rotate, and how an oscillating electron emits light."
   },
   "tags": ["quantum"],
-  "order": 50
+  "order": 50,
+  "booth": true
 }
