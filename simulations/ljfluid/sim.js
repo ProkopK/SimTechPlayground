@@ -17,7 +17,6 @@ import { createRng, cssColor, plasma } from "../../src/lib";
 
 const MAX_PARTICLES = 300;
 const EXTERNAL_FORCE = 10; // strength of the external force applied by mouse/touch
-const COLLISION_DISTANCE = 1.2; // max collision distance in units of sigma for Lowe-Andersen thermostat
 
 const COLOR_SPEED_CAP = 6; // speed at which the color scale is capped (in world units per second)
 
@@ -72,9 +71,9 @@ export default {
             type: "range", min: 0.1, max: 3, step: 0.01, value: 1,
             label: { de: "ε (Interaktionsstärke)", en: "ε (interaction strength)" },
         },
-        gamma: {
-            type: "range", min: 0, max: 10, step: 0.01, value: 1,
-            label: { de: "γ (Stärke des Thermostats)", en: "γ (thermostat strength)" },
+        coupling: {
+            type: "range", min: 0, max: 1, step: 0.001, value: 0.2,
+            label: { de: "1/τ (Stärke des Thermostats)", en: "1/τ (thermostat strength)" },
         },
         colorBySpeed: {
             type: "boolean", value: true,
@@ -171,7 +170,7 @@ export default {
             past_pressures: new Float64Array(180), // store the last 180 measured pressures
         };
         for (let i = 0; i < Number(params.n_particles); i++) {
-            addParticle(state, params.temperature, params.gamma, 0);
+            addParticle(state, params.temperature);
         }
         return state;
     },
@@ -181,7 +180,7 @@ export default {
         s.colorBySpeed = params.colorBySpeed; // update colorBySpeed setting in case it changed
 
         for (let i = 0; i < 100 && s.n < params.n_particles; i++) {     // don't deadlock if particles don't fit
-            addParticle(s, params.temperature, params.gamma, 0);
+            addParticle(s, params.temperature);
         }
         while (s.n > params.n_particles) removeParticle(s);
 
@@ -206,32 +205,7 @@ export default {
             s.vy[i] += 0.5 * s.fy_lj[i] * dt;
         }
 
-        let stddev = Math.sqrt(2 * params.temperature);
-        // Apply Lowe-Andersen thermostat
-        let P = 1 - Math.exp(-params.gamma * dt);
-        for (let i = 0; i < s.n; i++) {
-            for (let j = i + 1; j < s.n; j++) {
-                let dx = s.x[j] - s.x[i];
-                let dy = s.y[j] - s.y[i];
-                let r2 = dx * dx + dy * dy;
-                let r = Math.sqrt(r2);
-                if (r < COLLISION_DISTANCE * params.sigma) {
-                    if (s.rng.next() < P) {
-                        let u = ((s.vx[i] - s.vx[j]) * dx + (s.vy[i] - s.vy[j]) * dy) / r;
-                        let xi = s.rng.normal() * stddev;
-
-                        let delta_u = xi - u;
-
-                        s.vx[i] += 0.5 * (delta_u * dx) / r;
-                        s.vy[i] += 0.5 * (delta_u * dy) / r;
-                        s.vx[j] -= 0.5 * (delta_u * dx) / r;
-                        s.vy[j] -= 0.5 * (delta_u * dy) / r;
-                    }
-                }
-            }
-        }
-        computeLJForces(s, params.epsilon, params.sigma);
-        addExternalForces(s);
+        bussiThermostat(s, params.temperature, params.coupling, dt);
 
         // Update past temperatures for averaging
         let sum = 0;
@@ -297,7 +271,7 @@ export default {
 };
 
 /** Helper functions can live below the simulation object. */
-function addParticle(/** @type {State} */ s, /** @type {number} */ T, /** @type {number} */ gamma, /** @type {number} */ dt) {
+function addParticle(/** @type {State} */ s, /** @type {number} */ T) {
     if (s.n >= MAX_PARTICLES) return;
     for (let i = 0; i < 100; i++) { // try up to 100 times to place a particle
         const x = s.rng.range(1, 99);
@@ -330,6 +304,37 @@ function removeParticle(/** @type {State} */ s) {
     s.vx[index] = s.vx[s.n - 1];
     s.vy[index] = s.vy[s.n - 1];
     s.n--;
+}
+
+/**
+ * Bussi-Donadio-Parrinello thermostat (stochastic velocity rescaling, J. Chem. Phys. 126, 014101 (2007)).
+ * All velocities are scaled by one common factor, chosen so that the kinetic energy K relaxes
+ * towards its target K_T = N_f T / 2 with time constant τ, plus a random kick of exactly the size
+ * of the canonical fluctuations. `coupling` = 1/τ; 0 switches the thermostat off (c = 1 → K unchanged).
+ */
+function bussiThermostat(/** @type {State} */ s, /** @type {number} */ T, /** @type {number} */ coupling, /** @type {number} */ dt) {
+    if (s.n === 0) return;
+    const nf = 2 * s.n; // degrees of freedom (2D; walls break momentum conservation, so none are removed)
+    let K = 0;
+    for (let i = 0; i < s.n; i++) K += 0.5 * (s.vx[i] * s.vx[i] + s.vy[i] * s.vy[i]);
+    if (K === 0) return;
+    const KT = 0.5 * nf * T;
+
+    const c = Math.exp(-dt * coupling);
+    const r1 = s.rng.normal();
+    let sumR2 = 0; // sum of nf - 1 squared standard normals (chi-squared distributed)
+    for (let i = 1; i < nf; i++) {
+        const r = s.rng.normal();
+        sumR2 += r * r;
+    }
+    const Knew = c * K + (1 - c) * KT * (r1 * r1 + sumR2) / nf + 2 * r1 * Math.sqrt(c * (1 - c) * K * KT / nf);
+    let alpha = Math.sqrt(Knew / K);
+    if (r1 + Math.sqrt(c * nf * K / ((1 - c) * KT)) < 0) alpha = -alpha; // rare sign flip from the exact solution
+
+    for (let i = 0; i < s.n; i++) {
+        s.vx[i] *= alpha;
+        s.vy[i] *= alpha;
+    }
 }
 
 function computeLJForces(/** @type {State} */ s, /** @type {number} */ epsilon, /** @type {number} */ sigma) {
