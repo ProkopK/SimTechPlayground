@@ -1,0 +1,73 @@
+name: Preview comment
+
+# Posts the link to the preview built by ci.yml on the pull request and keeps it up to date.
+#
+# SECURITY: this runs with a token that can write comments, also for pull requests from forks.
+# It must never check out, download or execute anything from the pull request. Data the author
+# controls (such as the branch name) is only passed through environment variables.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: preview-comment-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  queue: max
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # list the artifacts of the CI run
+      pull-requests: write # find the pull request, write the comment
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          artifact=$(gh api --method GET "repos/$REPO/actions/runs/$RUN_ID/artifacts" -f name=preview.html \
+            --jq '.artifacts | max_by(.id) | .id // empty')
+
+          # workflow_run.pull_requests is empty for forks, so look the pull request up by its
+          # branch. It must still be at the commit that was built.
+          pr=$(gh api --method GET "repos/$REPO/pulls" -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" \
+            --jq "[.[] | select(.head.sha == \"$HEAD_SHA\")][0].number // empty")
+          if [ -z "$pr" ]; then echo "No open pull request at $HEAD_SHA"; exit 0; fi
+
+          marker="<!-- preview-link -->"
+          # Captured first, so that an API error fails the step.
+          comments=$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          comment=$(head -n 1 <<<"$comments")
+
+          if [ "$CONCLUSION" = success ]; then checks="passed"; else checks="**$CONCLUSION**"; fi
+
+          if [ -n "$artifact" ]; then
+            body="$marker
+          ### [▶ Open preview]($RUN_URL/artifacts/$artifact)
+
+          The whole site, as built by CI for ${HEAD_SHA:0:7}. Checks: $checks ([log]($RUN_URL)).
+          The pull request controls this build, so treat previews from forks as untrusted.
+          Requires a GitHub login. Expires after 30 days; close and reopen the pull request to renew it."
+          elif [ -n "$comment" ]; then
+            body="$marker
+          No preview for ${HEAD_SHA:0:7}. Checks: $checks ([log]($RUN_URL))."
+          else
+            echo "CI run without a preview"; exit 0
+          fi
+
+          if [ -n "$comment" ]; then
+            gh api --silent --method PATCH "repos/$REPO/issues/comments/$comment" -f body="$body"
+          else
+            gh api --silent --method POST "repos/$REPO/issues/$pr/comments" -f body="$body"
+          fi

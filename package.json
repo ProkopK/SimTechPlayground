@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:preview": "vite build --config scripts/vite.preview.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check": "tsc --noEmit && node scripts/check-sims.js"
