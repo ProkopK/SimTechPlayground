@@ -252,6 +252,11 @@ export default {
       max = (24 * u0) / ny; // vortices scale with the obstacle, i.e. with the grid
       min = -max;
     }
+    if (params.view === "speed" || params.view === "pressure") {
+      // The inlet column holds the fixed boundary values (wind speed, density 1), which would
+      // show as a stripe of different color. Draw it like its neighbor instead.
+      for (let y = 0; y < ny; y++) show[y * nx] = show[y * nx + 1];
+    }
     drawGrid(ctx, show, nx, ny, cmap, { min, max, width: W, height: H, nanColor: dark ? "#c8ccd2" : "#3a3f47" });
 
     if (params.particles) {
