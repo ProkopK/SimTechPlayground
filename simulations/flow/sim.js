@@ -304,14 +304,18 @@ function streamAndCollide(/** @type {State} */ s, /** @type {number} */ omega) {
         ux[i] = 0;
         uy[i] = 0;
       } else if (edgeRow || x === 0 || x === nx - 1) {
-        mass += updateBoundaryCell(s, x, y, omega);
+        updateBoundaryCell(s, x, y, omega);
       } else {
-        mass += updateInteriorCell(f, fNext, solid, rho, ux, uy, nx * ny, nx, i, omega);
+        updateInteriorCell(f, fNext, solid, rho, ux, uy, nx * ny, nx, i, omega);
       }
     }
   }
   s.f = fNext;
   s.fNext = f;
+  // Summed here rather than returned per cell: a number returned from a function that isn't
+  // inlined is boxed on the heap, i.e. one allocation per cell and step, and the garbage
+  // collector pauses make the animation stutter.
+  for (let i = 0; i < nx * ny; i++) mass += rho[i];
   return mass;
 }
 
@@ -387,7 +391,6 @@ function updateBoundaryCell(/** @type {State} */ s, /** @type {number} */ x, /**
     const feq = WEIGHT[q] * rho * (1 + eu + 0.5 * eu * eu - usq);
     fNext[q * N + i] = fin[q] + om * (feq - fin[q]);
   }
-  return rho;
 }
 
 /**
@@ -453,7 +456,6 @@ function updateInteriorCell(
   fNext[6 * N + i] = f6 + om * (eq(r36, 3 * (vy - vx)) - f6);
   fNext[7 * N + i] = f7 + om * (eq(r36, -3 * (vx + vy)) - f7);
   fNext[8 * N + i] = f8 + om * (eq(r36, 3 * (vx - vy)) - f8);
-  return rho;
 }
 
 /** Set cell i to the equilibrium populations for density 1 and velocity (vx, vy). */
@@ -717,14 +719,20 @@ function advectTracers(/** @type {State} */ s) {
       const fx = x - x0;
       const fy = y - y0;
       const i = y0 * nx + x0;
-      const lerp2 = (/** @type {Float32Array} */ u) =>
-        (1 - fy) * ((1 - fx) * u[i] + fx * u[i + 1]) + fy * ((1 - fx) * u[i + nx] + fx * u[i + nx + 1]);
-      x += lerp2(ux);
-      y += lerp2(uy);
+      x += lerp2(ux, i, nx, fx, fy);
+      y += lerp2(uy, i, nx, fx, fy);
     }
     tracers[2 * k] = x;
     tracers[2 * k + 1] = y;
   }
+}
+
+/**
+ * Bilinear interpolation of field u between cell i, its right and lower neighbors (fractions
+ * fx, fy). A plain function rather than a closure in the loop, which would allocate per particle.
+ */
+function lerp2(/** @type {Float32Array} */ u, /** @type {number} */ i, /** @type {number} */ nx, /** @type {number} */ fx, /** @type {number} */ fy) {
+  return (1 - fy) * ((1 - fx) * u[i] + fx * u[i + 1]) + fy * ((1 - fx) * u[i + nx] + fx * u[i + nx + 1]);
 }
 
 /** Clamp a cell coordinate into the grid, so that floor(p) + 1 is still a valid index. */
