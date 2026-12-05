@@ -1,8 +1,8 @@
 {
-  "title": { "de": "Windkanal: Wirbel hinter Hindernissen", "en": "Wind tunnel: vortices behind obstacles" },
+  "title": { "de": "Windkanal: Strömung um Hindernisse", "en": "Wind tunnel: flow around obstacles" },
   "description": {
-    "de": "Zeichne Hindernisse in eine Strömung und sieh zu, wie sich dahinter Wirbel ablösen.",
-    "en": "Draw obstacles into a flow and watch vortices shed behind them."
+    "de": "Zeichne Hindernisse in die Strömung und sieh zu, wie aus ruhiger Strömung wirbelnde Turbulenz wird.",
+    "en": "Draw obstacles into the flow and watch smooth flow turn into swirling turbulence."
   },
   "tags": ["fluids"],
   "order": 30
