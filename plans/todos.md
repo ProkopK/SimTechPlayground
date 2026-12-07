@@ -26,12 +26,6 @@ Entry format: bold title, a short description, optional `_claimed: <name>_`, opt
 
 ## Existing simulations
 
-### Flow
-
-- **Check implementation, stability, and artifacts**: The simulation shows some artifacts. Find a solution for better stability or show the user that it is unstable.
-
-- **Add pressure view**: visualize pressure in addition to velocity and vorticity.
-
 ### Lennard-Jones fluid
 
 - **Implement Nose-Hoover**: The Lowe-Anderson thermostat has problems with low densities. Implement Nose-Hoover to stabilize.

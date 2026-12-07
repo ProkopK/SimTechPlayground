@@ -53,6 +53,15 @@ export const naviYellow = makeColormap([
   [245, 197, 24],
 ]);
 
+// #080c1c, #1e3c6e, #96c3eb, #fafcff
+/** Dark blue → white, like white smoke in a dark room. For concentrations (e.g. dye in a flow). */
+export const smoke = makeColormap([
+  [8, 12, 28],
+  [30, 60, 110],
+  [150, 195, 235],
+  [250, 252, 255],
+]);
+
 /** Index into a colormap for value `v` scaled from [min, max] (clamped). */
 export function colormapIndex(v: number, min: number, max: number): number {
   const i = Math.round(((v - min) / (max - min)) * 255);
