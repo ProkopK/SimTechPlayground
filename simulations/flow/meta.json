@@ -5,5 +5,6 @@
     "en": "Draw obstacles into the flow and watch smooth flow turn into swirling turbulence."
   },
   "tags": ["fluids"],
-  "order": 30
+  "order": 30,
+  "booth": true
 }

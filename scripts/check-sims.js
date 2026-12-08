@@ -84,6 +84,7 @@ try {
         for (const tag of meta.tags ?? [])
           if (!knownTags.includes(tag)) error("meta.json", `unknown tag "${tag}" (known: ${knownTags.join(", ")}; add new ones to src/i18n/*.json)`);
         if (meta.order !== undefined && typeof meta.order !== "number") error("meta.json", "order must be a number");
+        if (meta.booth !== undefined && typeof meta.booth !== "boolean") error("meta.json", "booth must be true or false");
       } catch (e) {
         error("meta.json", `invalid JSON: ${/** @type {Error} */ (e).message}`);
       }

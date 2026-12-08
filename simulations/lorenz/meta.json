@@ -5,5 +5,6 @@
     "en": "Almost identical starting points, completely different paths: deterministic chaos in 3D."
   },
   "tags": ["chaos"],
-  "order": 40
+  "order": 40,
+  "booth": true
 }

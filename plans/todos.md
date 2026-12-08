@@ -16,8 +16,6 @@ Entry format: bold title, a short description, optional `_claimed: <name>_`, opt
 
 ## Fullscreen and booth
 
-- **Booth mode**: when idle, the projector cycles through simulations automatically (attract loop) and returns on touch.
-
 - **QR code in fullscreen**: show a QR code to the site in fullscreen mode.
 
 ## Design

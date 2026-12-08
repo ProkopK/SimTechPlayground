@@ -10,7 +10,11 @@ import { iconButton, setIcon } from "./controls";
 
 const CLASS = "is-fullscreen";
 
-export function createFullscreen(target: HTMLElement) {
+/**
+ * `on`: start in fullscreen layout without requesting fullscreen (booth mode already did that
+ * for the whole page). `onExit`: called when the user leaves fullscreen.
+ */
+export function createFullscreen(target: HTMLElement, options: { on?: boolean; onExit?: () => void } = {}) {
   let button: HTMLButtonElement | undefined;
   const isOn = () => target.classList.contains(CLASS);
   const updateButton = () => {
@@ -25,7 +29,9 @@ export function createFullscreen(target: HTMLElement) {
       document.exitFullscreen().catch(() => {});
     }
     updateButton();
+    if (!on) options.onExit?.();
   }
+  if (options.on) target.classList.add(CLASS);
 
   // Leaving real fullscreen with Esc or a browser gesture also leaves our mode.
   const onFullscreenChange = () => {
@@ -47,7 +53,8 @@ export function createFullscreen(target: HTMLElement) {
       return button;
     },
     dispose() {
-      if (isOn()) set(false);
+      // Leaving the page ends its own fullscreen, but not one of the whole page (booth mode).
+      if (document.fullscreenElement === target) document.exitFullscreen().catch(() => {});
       document.removeEventListener("fullscreenchange", onFullscreenChange);
       window.removeEventListener("keydown", onKey);
     },
