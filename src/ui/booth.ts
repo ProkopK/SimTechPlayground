@@ -41,7 +41,7 @@ export function startBooth() {
       })
       .catch(console.error); // the overlay still works without the QR code
   }
-  show();
+  show(0); // start with the current simulation, if it is a booth simulation
 }
 
 export function stopBooth() {
@@ -53,13 +53,13 @@ export function stopBooth() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
-/** Navigates `step` booth simulations forward (or back, if negative) and schedules the next change. */
+/** Navigates `step` booth simulations forward (or back, if negative; 0 stays) and schedules the next change. */
 function show(step = 1) {
   const route = parseRoute(location.hash);
   const current = route.page === "sim" ? boothSims.findIndex((s) => s.id === route.id) : -1;
   const n = boothSims.length;
   // From a page outside the cycle (current = -1), both directions start at an end of the list.
-  const index = current === -1 ? (step > 0 ? 0 : n - 1) : (((current + step) % n) + n) % n;
+  const index = current === -1 ? (step >= 0 ? 0 : n - 1) : (((current + step) % n) + n) % n;
   shown = boothSims[index];
   const href = simHref(shown.id);
   // With a single booth simulation the hash doesn't change; remount anyway to restart it.
