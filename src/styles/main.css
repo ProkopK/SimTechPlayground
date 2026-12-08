@@ -584,6 +584,11 @@ button {
 }
 
 /* ---------- Fullscreen / projector mode ---------- */
+/* The page below the fixed layer must not scroll (booth mode makes the whole page fullscreen). */
+html:has(.sim-top.is-fullscreen) {
+  overflow: hidden;
+}
+
 .sim-top.is-fullscreen {
   position: fixed;
   inset: 0;
